@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
-const PUBLIC_PATHS = ['/', '/login', '/register']
+const PUBLIC_PATHS = ['/', '/login', '/register', '/faq', '/cgu', '/confidentialite']
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
@@ -11,7 +11,11 @@ export function middleware(request: NextRequest) {
     pathname.startsWith('/api/auth') ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/uploads') ||
-    pathname === '/favicon.ico'
+    pathname === '/favicon.ico' ||
+    pathname === '/sitemap.xml' ||
+    pathname === '/robots.txt' ||
+    pathname.startsWith('/icon') ||
+    pathname.startsWith('/opengraph-image')
   ) {
     return NextResponse.next()
   }

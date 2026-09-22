@@ -1,7 +1,16 @@
+import type { Metadata } from 'next'
 import { prisma } from '@/lib/prisma'
 import Link from 'next/link'
 import { formatPrice } from '@/lib/utils'
 import { CATEGORIES } from '@/lib/utils'
+
+// Page accessible uniquement aux utilisateurs connectés (voir src/middleware.ts) :
+// on demande explicitement aux moteurs de recherche de ne pas l'indexer.
+export const metadata: Metadata = {
+  title: 'Marketplace',
+  description: 'Parcourez les modèles 3D proposés par les makers de la communauté MakerIt.',
+  robots: { index: false, follow: false },
+}
 
 interface SearchParams {
   search?: string

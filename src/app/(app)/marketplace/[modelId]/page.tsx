@@ -1,18 +1,27 @@
+import type { Metadata } from 'next'
 import { prisma } from '@/lib/prisma'
 import { getSession } from '@/lib/session'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import dynamic from 'next/dynamic'
 import { formatPrice, formatDate } from '@/lib/utils'
+import ModelViewer from '@/components/model-viewer-loader'
 
-const ModelViewer = dynamic(() => import('@/components/model-viewer'), {
-  ssr: false,
-  loading: () => (
-    <div className="h-80 bg-gradient-to-br from-indigo-50 to-purple-50 rounded-xl flex items-center justify-center">
-      <div className="animate-spin w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full" />
-    </div>
-  ),
-})
+// Page accessible uniquement aux utilisateurs connectés (voir src/middleware.ts) :
+// on demande explicitement aux moteurs de recherche de ne pas l'indexer.
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ modelId: string }>
+}): Promise<Metadata> {
+  const { modelId } = await params
+  const model = await prisma.model.findUnique({ where: { id: modelId } })
+
+  return {
+    title: model?.title ?? 'Modèle',
+    description: model?.description ?? 'Découvrez ce modèle 3D sur MakerIt.',
+    robots: { index: false, follow: false },
+  }
+}
 
 function StarRating({ rating }: { rating: number }) {
   return (

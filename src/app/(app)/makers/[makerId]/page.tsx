@@ -1,8 +1,26 @@
+import type { Metadata } from 'next'
 import { prisma } from '@/lib/prisma'
 import { getSession } from '@/lib/session'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { formatPrice, formatDate } from '@/lib/utils'
+
+// Page accessible uniquement aux utilisateurs connectés (voir src/middleware.ts) :
+// on demande explicitement aux moteurs de recherche de ne pas l'indexer.
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ makerId: string }>
+}): Promise<Metadata> {
+  const { makerId } = await params
+  const maker = await prisma.user.findUnique({ where: { id: makerId } })
+
+  return {
+    title: maker?.name ?? 'Maker',
+    description: maker?.bio ?? 'Découvrez le profil de ce maker sur MakerIt.',
+    robots: { index: false, follow: false },
+  }
+}
 
 function StarRating({ rating }: { rating: number }) {
   return (

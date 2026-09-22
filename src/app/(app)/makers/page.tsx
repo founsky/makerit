@@ -1,6 +1,15 @@
+import type { Metadata } from 'next'
 import { prisma } from '@/lib/prisma'
 import Link from 'next/link'
 import { MATERIALS } from '@/lib/utils'
+
+// Page accessible uniquement aux utilisateurs connectés (voir src/middleware.ts) :
+// on demande explicitement aux moteurs de recherche de ne pas l'indexer.
+export const metadata: Metadata = {
+  title: 'Makers',
+  description: 'Trouvez un maker près de chez vous parmi la communauté MakerIt.',
+  robots: { index: false, follow: false },
+}
 
 interface SearchParams {
   material?: string
