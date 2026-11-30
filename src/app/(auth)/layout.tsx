@@ -11,7 +11,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             </div>
             <span className="text-2xl font-bold text-slate-900">MakerIt</span>
           </Link>
-          <p className="text-slate-500 text-sm mt-2">La communauté des makers 3D</p>
+          <p className="text-slate-500 text-sm mt-2">Impressions 3D conçues et fabriquées en France</p>
         </div>
         <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-8">
           {children}

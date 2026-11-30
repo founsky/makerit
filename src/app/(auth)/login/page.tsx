@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 
 function validateEmail(email: string): string | null {
@@ -19,6 +19,7 @@ function validatePassword(password: string): string | null {
 
 export default function LoginPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const emailRef = useRef<HTMLInputElement>(null)
   const [loading, setLoading] = useState(false)
   const [form, setForm] = useState({ email: '', password: '' })
@@ -65,7 +66,10 @@ export default function LoginPage() {
         return
       }
       toast.success('Connexion réussie !')
-      router.push('/dashboard')
+      const next = searchParams.get('next')
+      const safe = next && next.startsWith('/') && !next.startsWith('//') ? next : null
+      router.push(safe ?? (data.role === 'ADMIN' ? '/admin' : data.role === 'MAKER' ? '/dashboard' : '/compte'))
+      router.refresh()
     } catch {
       toast.error('Une erreur est survenue')
     } finally {
@@ -158,7 +162,7 @@ export default function LoginPage() {
 
       <p className="text-center text-sm text-slate-500 mt-6">
         Pas encore de compte ?{' '}
-        <Link href="/register" className="text-indigo-600 hover:text-indigo-700 font-medium">
+        <Link href={`/register${searchParams.get('next') ? `?next=${encodeURIComponent(searchParams.get('next')!)}` : ''}`} className="text-indigo-600 hover:text-indigo-700 font-medium">
           S&apos;inscrire
         </Link>
       </p>

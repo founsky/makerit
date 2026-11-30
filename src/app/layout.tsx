@@ -15,22 +15,20 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://makerit.fr'
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'MakerIt - La marketplace des makers d\'impression 3D en France',
+    default: 'MakerIt — Objets imprimés en 3D et impression sur devis',
     template: '%s | MakerIt',
   },
   description:
-    'MakerIt connecte les makers d\'impression 3D et leurs clients partout en France. Trouvez un maker près de chez vous, commandez une impression 3D personnalisée ou vendez vos modèles STL en toute sécurité.',
+    'Boutique d\'objets imprimés en 3D, fabriqués à la commande en France. Envoyez aussi votre fichier STL pour une estimation immédiate et un devis.',
   keywords: [
     'impression 3D',
-    'maker',
-    'makers 3D',
-    'marketplace impression 3D',
-    'imprimante 3D',
-    'modèle STL',
-    'fichier STL',
+    'objets imprimés en 3D',
+    'impression 3D sur devis',
+    'imprimer fichier STL',
+    'devis impression 3D',
     'impression 3D France',
-    'commande impression 3D',
-    'vendre modèles 3D',
+    'support casque',
+    'socle manette',
   ],
   authors: [{ name: 'MakerIt' }],
   creator: 'MakerIt',
@@ -43,15 +41,15 @@ export const metadata: Metadata = {
     locale: 'fr_FR',
     url: siteUrl,
     siteName: 'MakerIt',
-    title: 'MakerIt - La marketplace des makers d\'impression 3D en France',
+    title: 'MakerIt — Objets imprimés en 3D et impression sur devis',
     description:
-      'Connectez-vous avec des makers 3D locaux pour imprimer vos créations ou partagez vos modèles avec la communauté.',
+      'Objets imprimés en 3D à la commande, et impression de vos fichiers STL sur devis.',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'MakerIt - La marketplace des makers d\'impression 3D en France',
+    title: 'MakerIt — Objets imprimés en 3D et impression sur devis',
     description:
-      'Connectez-vous avec des makers 3D locaux pour imprimer vos créations ou partagez vos modèles avec la communauté.',
+      'Objets imprimés en 3D à la commande, et impression de vos fichiers STL sur devis.',
   },
   robots: {
     index: true,

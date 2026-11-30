@@ -8,7 +8,10 @@
     "start": "next start",
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "db:seed": "node prisma/seed.mjs",
+    "db:local": "prisma dev -n makerit -d",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "next": "^15.3.3",

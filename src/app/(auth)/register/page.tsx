@@ -127,7 +127,10 @@ function RegisterForm() {
         return
       }
       toast.success('Compte créé avec succès !')
-      router.push('/dashboard')
+      const next = searchParams.get('next')
+      const safe = next && next.startsWith('/') && !next.startsWith('//') ? next : null
+      router.push(safe ?? (role === 'MAKER' ? '/dashboard' : '/compte'))
+      router.refresh()
     } catch {
       toast.error('Une erreur est survenue')
     } finally {
@@ -138,11 +141,11 @@ function RegisterForm() {
   return (
     <>
       <h1 className="text-2xl font-bold text-slate-900 mb-2">Créer un compte</h1>
-      <p className="text-slate-500 text-sm mb-6">Rejoignez la communauté MakerIt</p>
+      <p className="text-slate-500 text-sm mb-6">Pour commander et suivre vos devis</p>
 
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        {/* Role selector — two big clickable cards */}
-        <div>
+        {/* Choix du rôle : masqué pendant la phase boutique (réactivé via ?role=MAKER pour la marketplace) */}
+        <div className={searchParams.get('role') ? '' : 'hidden'}>
           <label className="block text-sm font-medium text-slate-700 mb-2">Je suis...</label>
           <div className="grid grid-cols-2 gap-3">
             <button
@@ -393,7 +396,7 @@ function RegisterForm() {
 
       <p className="text-center text-sm text-slate-500 mt-6">
         Déjà un compte ?{' '}
-        <Link href="/login" className="text-indigo-600 hover:text-indigo-700 font-medium">
+        <Link href={`/login${searchParams.get('next') ? `?next=${encodeURIComponent(searchParams.get('next')!)}` : ''}`} className="text-indigo-600 hover:text-indigo-700 font-medium">
           Se connecter
         </Link>
       </p>

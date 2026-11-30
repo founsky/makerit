@@ -13,7 +13,11 @@ model User {
   email        String   @unique
   passwordHash String
   name         String
-  role         String   // "MAKER" | "CLIENT"
+  role         String   // "ADMIN" | "CLIENT" | "MAKER" (marketplace, phase 2)
+  phone        String?
+  addressLine1 String?
+  addressLine2 String?
+  postalCode   String?
   bio          String?
   avatarPath   String?
   city         String?
@@ -36,6 +40,8 @@ model User {
   payments            Payment[]
   reviewsGiven        Review[]       @relation("ReviewAuthor")
   reviewsReceived     Review[]       @relation("ReviewSubject")
+  quotes              Quote[]
+  orders              Order[]
 }
 
 model Model {
@@ -124,4 +130,153 @@ model Review {
   request   PrintRequest @relation(fields: [requestId], references: [id])
   author    User         @relation("ReviewAuthor",  fields: [authorId],  references: [id])
   subject   User         @relation("ReviewSubject", fields: [subjectId], references: [id])
+}
+
+// ───────────────────────── Boutique (vente directe) ─────────────────────────
+// Montants en centimes (Int) pour éviter les erreurs d'arrondi.
+
+model Product {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  title        String
+  summary      String?
+  description  String?
+  category     String?
+  priceCents   Int
+  weightGrams  Int      @default(100) // poids expédié d'une unité (hors emballage)
+  images       String   @default("[]") // JSON : liste de chemins
+  modelPath    String?  // STL pour l'aperçu 3D (optionnel)
+  colors       String?  // "Noir, Blanc, Orange"
+  materials    String?  // "PLA, PETG"
+  leadTimeDays Int      @default(3)
+  stock        Int?     // null = fabriqué à la demande
+  active       Boolean  @default(true)
+  featured     Boolean  @default(false)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  orderItems   OrderItem[]
+}
+
+model Quote {
+  id           String    @id @default(cuid())
+  number       String    @unique
+  userId       String
+  status       String    @default("PENDING") // PENDING | QUOTED | ACCEPTED | DECLINED | CANCELLED
+  service      String    @default("PRINT3D") // PRINT3D | CNC
+  machine      String?   // impression 3D : machine choisie (ex. « Elegoo Centauri Carbon 2 Combo »), null = au choix de l'atelier
+  customerNote String?
+  adminNote    String?
+  estimateCents Int?     // estimation automatique au dépôt
+  priceCents   Int?      // prix proposé (total des pièces, hors port)
+  weightGrams  Int?      // poids expédié retenu
+  leadTimeDays Int?
+  validUntil   DateTime?
+  quotedAt     DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  user         User      @relation(fields: [userId], references: [id])
+  items        QuoteItem[]
+  order        Order?
+}
+
+model QuoteItem {
+  id              String  @id @default(cuid())
+  quoteId         String
+  fileName        String
+  filePath        String  // chemin privé (dossier storage/)
+  fileSize        Int
+  volumeCm3       Float?
+  areaCm2         Float?
+  sizeX           Float?
+  sizeY           Float?
+  sizeZ           Float?
+  triangles       Int?
+  material        String
+  color           String?
+  quality         String  @default("STANDARD") // DRAFT | STANDARD | FINE
+  infill          Int     @default(20)
+  quantity        Int     @default(1)
+  estimateGrams   Float?
+  estimateMinutes Int?
+  estimateCents   Int?    // prix estimé pour la quantité
+  warning         String?
+  quote           Quote   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+}
+
+model Order {
+  id             String    @id @default(cuid())
+  number         String    @unique
+  userId         String
+  status         String    @default("PENDING_PAYMENT") // PENDING_PAYMENT | PAID | PRINTING | SHIPPED | DELIVERED | CANCELLED
+  quoteId        String?   @unique
+  subtotalCents  Int
+  shippingCents  Int
+  totalCents     Int
+  weightGrams    Int
+  shippingCode   String
+  shippingLabel  String
+  shipName       String
+  shipLine1      String
+  shipLine2      String?
+  shipPostalCode String
+  shipCity       String
+  shipCountry    String    @default("FR")
+  phone          String?
+  customerNote   String?
+  paymentMethod  String    // STRIPE | TRANSFER
+  stripeSessionId String?  @unique
+  paidAt         DateTime?
+  trackingNumber String?
+  shippedAt      DateTime?
+  adminNote      String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  user           User      @relation(fields: [userId], references: [id])
+  quote          Quote?    @relation(fields: [quoteId], references: [id])
+  items          OrderItem[]
+}
+
+model OrderItem {
+  id             String   @id @default(cuid())
+  orderId        String
+  productId      String?
+  label          String
+  options        String?
+  unitPriceCents Int
+  quantity       Int
+  weightGrams    Int      // poids unitaire
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product        Product? @relation(fields: [productId], references: [id])
+}
+
+model ShippingMethod {
+  id            String   @id @default(cuid())
+  code          String   @unique
+  label         String
+  description   String?
+  zone          String   @default("FR") // FR | EU
+  pickup        Boolean  @default(false) // pas d'adresse de livraison requise
+  freeAboveCents Int?
+  active        Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  rates         ShippingRate[]
+}
+
+model ShippingRate {
+  id             String @id @default(cuid())
+  methodId       String
+  maxWeightGrams Int
+  priceCents     Int
+  method         ShippingMethod @relation(fields: [methodId], references: [id], onDelete: Cascade)
+}
+
+model Setting {
+  key   String @id
+  value String
+}
+
+model Counter {
+  key   String @id // ex. "CMD-2026"
+  value Int    @default(0)
 }

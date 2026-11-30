@@ -1,5 +1,44 @@
 # MakerIt
 
+## Phase 1 : boutique (branche `boutique`)
+
+Le site vend d'abord **mes propres impressions 3D** et propose l'**impression de fichiers clients sur devis**.
+Le code de la marketplace (makers, chat, demandes) reste en place pour la phase 2 mais n'est plus mis en avant.
+
+| Côté client | Côté admin (`/admin`, rôle `ADMIN`) |
+|---|---|
+| `/boutique` : catalogue, fiche produit (couleur, matière, quantité, aperçu 3D optionnel) | Tableau de bord : devis à chiffrer, commandes à expédier, encaissé du mois |
+| `/panier` : panier (navigateur) recalculé côté serveur, frais de port estimés par pays | Produits : prix, poids, couleurs, stock ou fabrication à la demande, photos |
+| `/devis` : dépôt de STL/3MF/OBJ/STEP, **estimation instantanée** (poids, temps, prix) pour les STL | Devis : aperçu 3D, dimensions, estimation, prix ferme + poids + délai + message |
+| `/commande` : livraison, adresse, paiement carte (Stripe) ou virement, CGV | Commandes : encaisser un virement, statut, n° de suivi, annulation (remet le stock) |
+| `/compte` : commandes et devis, accepter / refuser un devis | Livraison : modes et tranches de poids · Réglages : mentions légales, RIB, calcul des devis |
+
+**Calcul d'un devis STL** (`src/lib/shop/pricing.ts`) : matière = coque (surface × épaisseur de paroi) + remplissage du volume intérieur, +5 % ;
+temps = volume / débit selon la qualité ; prix = (filament + heures machine) × coefficient + frais de préparation, avec un minimum par devis.
+Tous les paramètres se règlent dans **Admin → Réglages**. C'est une estimation : le prix ferme est fixé à la main après passage au slicer.
+
+**Frais de port** (`src/lib/shop/shipping.ts`) : poids des articles (ou poids saisi sur le devis) + emballage → première tranche qui couvre le colis,
+gratuit au-delà d'un seuil par mode. Tarifs pré-remplis **indicatifs** (Mondial Relay, Colissimo, Colissimo Europe, retrait) à vérifier.
+
+**Fichiers** : les fichiers des devis sont privés (`storage/quotes/`, servis par `/api/files/[key]` au client propriétaire et à l'admin) ;
+les photos produits sont publiques (`public/uploads/products/`). Sur un hébergement sans disque persistant (Vercel), il faudra brancher Supabase Storage dans `src/lib/shop/storage.ts`.
+
+### Démarrer en local
+
+```bash
+npm install
+npm run db:local      # base Postgres locale (prisma dev), URL déjà dans .env
+npx prisma db push    # crée les tables
+npm run db:seed       # admin (ADMIN_EMAIL / ADMIN_PASSWORD), modes de livraison, 4 produits de démo
+npm run dev
+```
+
+Avant d'ouvrir : compléter **Admin → Réglages** (nom légal, SIRET, RIB), vérifier les tarifs de livraison, relire `/cgv`,
+et renseigner `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` pour le paiement par carte.
+
+---
+
+
 MakerIt est une marketplace française mettant en relation des **makers** (propriétaires d'imprimantes 3D) et des **clients** souhaitant faire imprimer un modèle. Les clients peuvent parcourir un catalogue de modèles 3D, envoyer une demande d'impression (avec upload de fichier STL), échanger en messagerie avec le maker, régler la commande et laisser un avis.
 
 ## Stack technique
