@@ -10,6 +10,7 @@
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
     "db:seed": "node prisma/seed.mjs",
+    "storage:setup": "node scripts/setup-storage.mjs",
     "db:local": "prisma dev -n makerit -d",
     "typecheck": "tsc --noEmit"
   },

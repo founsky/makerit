@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getSession } from '@/lib/session'
-import { readPrivateFile } from '@/lib/shop/storage'
+import { readPrivateFile, privateFileUrl } from '@/lib/shop/storage'
 
 /** Fichier de devis : visible par l'admin et par le client propriétaire du devis. */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ key: string }> }) {
@@ -13,9 +13,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (!item) return new NextResponse('Introuvable', { status: 404 })
   if (session.role !== 'ADMIN' && item.quote.userId !== session.userId) return new NextResponse('Interdit', { status: 403 })
 
+  const download = request.nextUrl.searchParams.has('download')
   try {
+    // Production : redirection vers une URL signée de 5 min (Vercel limite les réponses à 4,5 Mo)
+    const signed = await privateFileUrl(key, download ? item.fileName : undefined)
+    if (signed) return NextResponse.redirect(signed, { status: 302, headers: { 'Cache-Control': 'private, no-store' } })
+
     const data = await readPrivateFile(key)
-    const download = request.nextUrl.searchParams.has('download')
     return new NextResponse(new Uint8Array(data), {
       headers: {
         'Content-Type': 'application/octet-stream',

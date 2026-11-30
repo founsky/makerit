@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import ModelViewer from '@/components/model-viewer-loader'
 import { CNC_SERVICE } from '@/lib/shop/settings-shared'
 import { modelFormatOf, type ModelFormat } from '@/lib/model-format'
+import { uploadQuoteFile } from '@/lib/upload-client'
 import { createQuote } from '../actions'
 
 interface CncRow {
@@ -13,6 +14,7 @@ interface CncRow {
   fileName: string
   fileSize: number
   status: 'uploading' | 'ready' | 'error'
+  progress?: number
   error?: string
   key?: string
   dims?: string
@@ -66,20 +68,15 @@ export function CncForm({ materials, extensions, plate }: { materials: string[];
           showPreview,
         },
       ])
-      const fd = new FormData()
-      fd.append('file', file)
       try {
-        const res = await fetch('/api/quote/upload', { method: 'POST', body: fd })
-        const data = await res.json()
-        if (!res.ok) update(id, { status: 'error', error: data.error ?? 'Échec de l’envoi' })
-        else
-          update(id, {
-            status: 'ready',
-            key: data.key,
-            dims: data.stats ? `${data.stats.sizeX.toFixed(0)} × ${data.stats.sizeY.toFixed(0)} × ${data.stats.sizeZ.toFixed(0)} mm` : undefined,
-          })
-      } catch {
-        update(id, { status: 'error', error: 'Échec de l’envoi' })
+        const data = await uploadQuoteFile(file, (p) => update(id, { progress: p }))
+        update(id, {
+          status: 'ready',
+          key: data.key,
+          dims: data.stats ? `${data.stats.sizeX.toFixed(0)} × ${data.stats.sizeY.toFixed(0)} × ${data.stats.sizeZ.toFixed(0)} mm` : undefined,
+        })
+      } catch (e) {
+        update(id, { status: 'error', error: (e as Error).message || 'Échec de l’envoi' })
       }
     }
   }
@@ -154,7 +151,7 @@ export function CncForm({ materials, extensions, plate }: { materials: string[];
                 <div className="flex-1 min-w-0">
                   <div className="font-medium text-slate-900 truncate">{r.fileName}</div>
                   <div className="text-xs text-slate-500">
-                    {r.status === 'uploading' && 'Envoi…'}
+                    {r.status === 'uploading' && `Envoi${r.progress != null && r.progress < 1 ? ` ${Math.round(r.progress * 100)} %` : ''}…`}
                     {r.status === 'error' && <span className="text-red-600">{r.error}</span>}
                     {r.status === 'ready' && (r.dims ?? `${(r.fileSize / 1024 / 1024).toFixed(1)} Mo`)}
                   </div>

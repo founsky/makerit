@@ -5,6 +5,7 @@ import { centsToInput } from '@/lib/shop/money'
 import { productImages } from '@/components/shop/product-card'
 import { saveProduct, deleteProduct } from '../../actions'
 import { Field, Saved, btnPrimary, btnSecondary, card, inputCls } from '../../ui'
+import { DirectUpload } from '../../direct-upload'
 
 export default async function AdminProductEdit({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string }> }) {
   const { id } = await params
@@ -61,10 +62,10 @@ export default async function AdminProductEdit({ params, searchParams }: { param
             </div>
           )}
           <Field label="Ajouter des photos" hint="PNG, JPG ou WebP, 10 Mo max ; la première sert de vignette">
-            <input type="file" name="images" multiple accept="image/png,image/jpeg,image/webp" className="mt-1 block text-sm" />
+            <DirectUpload name="uploadedImages" kind="image" multiple accept="image/png,image/jpeg,image/webp" />
           </Field>
-          <Field label="Fichier STL pour l’aperçu 3D (optionnel, public)" hint={p?.modelPath ? `Actuel : ${p.modelPath}` : 'Les visiteurs pourront le faire tourner — ne mettez pas un fichier que vous ne voulez pas partager.'}>
-            <input type="file" name="model" accept=".stl" className="mt-1 block text-sm" />
+          <Field label="Fichier STL ou 3MF pour l’aperçu 3D (optionnel, public)" hint={p?.modelPath ? `Actuel : ${p.modelPath}` : 'Les visiteurs pourront le faire tourner — ne mettez pas un fichier que vous ne voulez pas partager.'}>
+            <DirectUpload name="uploadedModel" kind="model" accept=".stl,.3mf" />
           </Field>
           {p?.modelPath && <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="removeModel" /> Retirer l’aperçu 3D</label>}
         </div>

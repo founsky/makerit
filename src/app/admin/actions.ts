@@ -7,7 +7,7 @@ import { prisma } from '@/lib/prisma'
 import { requireAdmin } from '@/lib/shop/auth'
 import { parseEuros } from '@/lib/shop/money'
 import { getSettings, saveSettings, slugId, type ShopSettings, type MaterialPricing, type PrintMachine } from '@/lib/shop/settings'
-import { savePublicFile, IMAGE_EXTENSIONS, MAX_IMAGE_FILE } from '@/lib/shop/storage'
+import { savePublicFile, isProductFileUrl, IMAGE_EXTENSIONS, MAX_IMAGE_FILE } from '@/lib/shop/storage'
 import { cancelOrder, markPaid } from '@/lib/shop/orders'
 import { productImages } from '@/components/shop/product-card'
 
@@ -49,12 +49,16 @@ export async function saveProduct(fd: FormData) {
     if (!IMAGE_EXTENSIONS.includes(extname(f.name).toLowerCase()) || f.size > MAX_IMAGE_FILE) continue
     images.push(await savePublicFile(f))
   }
+  // Fichiers déjà envoyés directement au stockage par le formulaire (DirectUpload)
+  for (const u of fd.getAll('uploadedImages').map(String)) if (isProductFileUrl(u, 'image')) images.push(u)
   let modelPath = existing?.modelPath ?? null
   if (fd.get('removeModel')) modelPath = null
   const model = fd.get('model')
   if (model instanceof File && model.size > 0 && extname(model.name).toLowerCase() === '.stl') {
     modelPath = await savePublicFile(model)
   }
+  const uploadedModel = String(fd.get('uploadedModel') ?? '')
+  if (uploadedModel && isProductFileUrl(uploadedModel, 'model')) modelPath = uploadedModel
 
   let slug = slugify(str(fd, 'slug') || title) || 'produit'
   const clash = await prisma.product.findFirst({ where: { slug, NOT: id ? { id } : undefined } })

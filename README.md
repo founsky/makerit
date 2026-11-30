@@ -20,8 +20,9 @@ Tous les paramètres se règlent dans **Admin → Réglages**. C'est une estimat
 **Frais de port** (`src/lib/shop/shipping.ts`) : poids des articles (ou poids saisi sur le devis) + emballage → première tranche qui couvre le colis,
 gratuit au-delà d'un seuil par mode. Tarifs pré-remplis **indicatifs** (Mondial Relay, Colissimo, Colissimo Europe, retrait) à vérifier.
 
-**Fichiers** : les fichiers des devis sont privés (`storage/quotes/`, servis par `/api/files/[key]` au client propriétaire et à l'admin) ;
-les photos produits sont publiques (`public/uploads/products/`). Sur un hébergement sans disque persistant (Vercel), il faudra brancher Supabase Storage dans `src/lib/shop/storage.ts`.
+**Fichiers** (`src/lib/shop/storage.ts`) : deux modes, choisis automatiquement.
+- **Production : Supabase Storage**, actif dès que `NEXT_PUBLIC_SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` sont définis. Bucket privé `quotes` (fichiers de devis, lus via des URL signées de 5 min après contrôle d'accès dans `/api/files/[key]`) et bucket public `products` (photos et modèles 3D). Les fichiers partent **directement du navigateur** vers Supabase avec une URL d'envoi signée (`/api/storage/sign`) : ils ne passent pas par Vercel, qui limite les requêtes à 4,5 Mo. Créer les buckets une fois avec `npm run storage:setup`.
+- **Développement : disque local** (`storage/quotes/` privé, `public/uploads/products/` public), via `/api/storage/local`.
 
 ### Démarrer en local
 
@@ -94,8 +95,9 @@ Variables d'environnement utilisées (voir `.env.example`) :
 | `DIRECT_URL` | URL de connexion directe PostgreSQL (port 5432) utilisée pour les migrations Prisma |
 | `SESSION_SECRET` | Secret (chaîne aléatoire d'au moins 32 caractères) utilisé par `iron-session` pour chiffrer le cookie de session |
 | `SESSION_NAME` | Nom du cookie de session |
-| `NEXT_PUBLIC_SUPABASE_URL` | URL du projet Supabase (optionnel, pour Supabase Storage) |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clé anonyme Supabase (optionnel, pour Supabase Storage) |
+| `NEXT_PUBLIC_SUPABASE_URL` | URL du projet Supabase (Supabase Storage, obligatoire en production) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clé anonyme Supabase |
+| `SUPABASE_SERVICE_ROLE_KEY` | Clé secrète « service_role » (serveur uniquement) : active le stockage Supabase ; sans elle, fichiers sur disque local |
 
 Initialiser la base de données :
 

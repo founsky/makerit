@@ -10,6 +10,7 @@ import { formatCents, formatGrams, formatMinutes } from '@/lib/shop/money'
 import ModelViewer from '@/components/model-viewer-loader'
 import { colorHex } from '@/lib/shop/colors'
 import { modelFormatOf, type ModelFormat } from '@/lib/model-format'
+import { uploadQuoteFile } from '@/lib/upload-client'
 import { createQuote } from './actions'
 
 type PricingSettings = Pick<
@@ -22,6 +23,7 @@ interface FileRow {
   fileName: string
   fileSize: number
   status: 'uploading' | 'ready' | 'error'
+  progress?: number
   error?: string
   key?: string
   stats?: MeshStats | null
@@ -89,15 +91,11 @@ export function QuoteForm({ settings }: { settings: PricingSettings }) {
         showPreview,
       }
       setRows((r) => [...r, row])
-      const fd = new FormData()
-      fd.append('file', file)
       try {
-        const res = await fetch('/api/quote/upload', { method: 'POST', body: fd })
-        const data = await res.json()
-        if (!res.ok) update(id, { status: 'error', error: data.error ?? 'Échec de l’envoi' })
-        else update(id, { status: 'ready', key: data.key, stats: data.stats, error: data.analysisError ?? undefined })
-      } catch {
-        update(id, { status: 'error', error: 'Échec de l’envoi' })
+        const data = await uploadQuoteFile(file, (p) => update(id, { progress: p }))
+        update(id, { status: 'ready', key: data.key, stats: data.stats, error: data.analysisError ?? undefined })
+      } catch (e) {
+        update(id, { status: 'error', error: (e as Error).message || 'Échec de l’envoi' })
       }
     }
   }
@@ -236,7 +234,7 @@ export function QuoteForm({ settings }: { settings: PricingSettings }) {
                   <div className="flex-1 min-w-0">
                     <div className="font-medium text-slate-900 truncate">{r.fileName}</div>
                     <div className="text-xs text-slate-500">
-                      {r.status === 'uploading' && 'Envoi et analyse…'}
+                      {r.status === 'uploading' && `Envoi${r.progress != null && r.progress < 1 ? ` ${Math.round(r.progress * 100)} %` : ' et analyse'}…`}
                       {r.status === 'error' && <span className="text-red-600">{r.error}</span>}
                       {r.status === 'ready' && s &&
                         `${s.sizeX.toFixed(0)} × ${s.sizeY.toFixed(0)} × ${s.sizeZ.toFixed(0)} mm · ${s.volumeCm3.toFixed(1)} cm³`}
